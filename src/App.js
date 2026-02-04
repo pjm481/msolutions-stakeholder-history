@@ -607,30 +607,52 @@ const App = () => {
   const [applications, setApplications] = React.useState([]);
   const [openApplicationDialog, setOpenApplicationDialog] =
     React.useState(false);
+  const [isApplicationsLoading, setIsApplicationsLoading] = React.useState(false);
 
   const handleMoveToApplication = async () => {
+    setOpenApplicationDialog(true);
+    setIsApplicationsLoading(true);
+    setApplications([]);
     try {
-      // Fetch related applications for the current contact
-      const response = await ZOHO.CRM.API.getRelatedRecords({
-        Entity: "Accounts",
-        RecordID: currentModuleData?.id,
-        RelatedList: "Applications",
-        page: 1,
-        per_page: 200,
-      });
-      if (response?.data) {
-        setApplications(response.data || []);
-        setOpenApplicationDialog(true); // Open the application selection dialog
-      } else {
-        throw new Error("No related applications found.");
+      let response = null;
+      const recordIdToUse = currentModuleData?.id ?? recordId;
+      try {
+        response = await ZOHO.CRM.API.getRelatedRecords({
+          Entity: module,
+          RecordID: recordIdToUse,
+          RelatedList: "Applications",
+          page: 1,
+          per_page: 200,
+        });
+      } catch (moduleErr) {
+        console.warn("Applications not on current module, trying Account fallback:", moduleErr);
       }
+      if ((!response?.data || response.data.length === 0) && currentModuleData) {
+        try {
+          const accountId =
+            currentModuleData?.Account_Name?.id ??
+            currentModuleData?.Account?.id ??
+            currentModuleData?.account?.id;
+          if (accountId) {
+            response = await ZOHO.CRM.API.getRelatedRecords({
+              Entity: "Accounts",
+              RecordID: accountId,
+              RelatedList: "Applications",
+              page: 1,
+              per_page: 200,
+            });
+          }
+        } catch (accountErr) {
+          console.warn("Account applications fallback failed:", accountErr);
+        }
+      }
+      const list = response?.data && Array.isArray(response.data) ? response.data : [];
+      setApplications(list);
     } catch (error) {
-      console.error("Error fetching related applications:", error);
-      // setSnackbar({
-      //   open: true,
-      //   message: "Failed to fetch related applications.",
-      //   severity: "error",
-      // });
+      console.warn("Error fetching related applications:", error);
+      setApplications([]);
+    } finally {
+      setIsApplicationsLoading(false);
     }
   };
 
@@ -1082,6 +1104,7 @@ const App = () => {
         setSelectedContacts={setSelectedContacts}
         buttonText="Update"
         handleMoveToApplication={handleMoveToApplication}
+        isApplicationsLoading={isApplicationsLoading}
         applications={applications}
         openApplicationDialog={openApplicationDialog}
         setOpenApplicationDialog={setOpenApplicationDialog}

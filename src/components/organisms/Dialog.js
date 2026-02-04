@@ -86,6 +86,7 @@ export function Dialog({
   setSelectedContacts,
   buttonText = "Save",
   handleMoveToApplication,
+  isApplicationsLoading,
   applications,
   openApplicationDialog,
   setOpenApplicationDialog,
@@ -1136,7 +1137,7 @@ export function Dialog({
                 onClick={handleMoveToApplication}
                 variant="outlined"
                 color="success"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isApplicationsLoading}
                 sx={{
                   fontSize: "9pt",
                   marginLeft: "8px",
@@ -1144,7 +1145,8 @@ export function Dialog({
                   padding: "4px 8px",
                 }}
               >
-                Move to Application
+                {isApplicationsLoading && <CircularProgress size={14} sx={{ mr: 0.5 }} />}
+                {isApplicationsLoading ? "Loading..." : "Move to Application"}
               </Button>
               {/*               
               <Button
@@ -1190,6 +1192,7 @@ export function Dialog({
         openApplicationDialog={openApplicationDialog}
         handleApplicationDialogClose={handleApplicationDialogClose}
         applications={applications}
+        isApplicationsLoading={isApplicationsLoading}
         ZOHO={ZOHO}
         handleDelete={handleDelete}
         formData={formData}
