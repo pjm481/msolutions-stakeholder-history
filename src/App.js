@@ -85,7 +85,8 @@ const App = () => {
   const [, setSelectedRecordId] = React.useState(null);
   const [openEditDialog, setOpenEditDialog] = React.useState(false);
   const [openCreateDialog, setOpenCreateDialog] = React.useState(false);
-  const [ownerList, setOwnerList] = React.useState([]);
+  const [ownerList, setOwnerList] = React.useState([]); // Active users only – for create/edit Record Owner
+  const [allUsersList, setAllUsersList] = React.useState([]); // All users – for Users filter and owner display names
   const [selectedOwner, setSelectedOwner] = React.useState(null); // No default: user filters manually
   const [typeList, setTypeList] = React.useState([]);
   const [selectedType, setSelectedType] = React.useState(null);
@@ -177,10 +178,15 @@ const App = () => {
       const usersResponse = await ZOHO.CRM.API.getAllUsers({
         Type: "AllUsers",
       });
-      const validUsers = usersResponse?.users?.filter(
+      const allUsers = usersResponse?.users?.filter(
         (user) => user?.full_name && user?.id
+      ) ?? [];
+      // Only active users can be assigned as record owner; inactive users cause INVALID_DATA
+      const validUsers = allUsers.filter(
+        (user) => user?.status === "active"
       );
-      setOwnerList(validUsers || []);
+      setOwnerList(validUsers);
+      setAllUsersList(allUsers);
 
       const currentUserResponse = await ZOHO.CRM.CONFIG.getCurrentUser();
       setLoggedInUser(currentUserResponse?.users?.[0] || null);
@@ -324,7 +330,7 @@ const App = () => {
           regarding,
           details: historyDetailsPlain,
           icon: <DownloadIcon />,
-          ownerName: getOwnerDisplayName(owner, validUsers),
+          ownerName: getOwnerDisplayName(owner, allUsers),
           historyDetails,
           stakeHolder: stakeHolderValue,
         };
@@ -757,7 +763,7 @@ const App = () => {
               />
               <Autocomplete
                 size="small"
-                options={ownerList || []}
+                options={allUsersList || []}
                 getOptionLabel={(option) => option?.full_name || "Unknown User"}
                 value={selectedOwner || null}
                 isOptionEqualToValue={(option, value) =>
@@ -876,6 +882,51 @@ const App = () => {
                 </Box>
               </Paper>
             </Grid>
+            {/* JSON debug card under table */}
+            <Grid item xs={12}>
+              <Paper
+                sx={{
+                  mt: 2,
+                  p: 1,
+                  backgroundColor: "#f7f7f7",
+                  maxHeight: 200,
+                  overflow: "auto",
+                  fontSize: "9pt",
+                }}
+              >
+                <Box
+                  sx={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    mb: 0.5,
+                  }}
+                >
+                  <span>Filtered Rows JSON</span>
+                  <Button
+                    size="small"
+                    onClick={() =>
+                      navigator.clipboard.writeText(
+                        JSON.stringify(filteredData, null, 2)
+                      )
+                    }
+                    sx={{ fontSize: "8pt" }}
+                  >
+                    Copy JSON
+                  </Button>
+                </Box>
+                <pre
+                  style={{
+                    margin: 0,
+                    whiteSpace: "pre-wrap",
+                    wordBreak: "break-word",
+                    fontFamily: "monospace",
+                  }}
+                >
+                  {JSON.stringify(filteredData, null, 2)}
+                </pre>
+              </Paper>
+            </Grid>
           </Grid>
         ) : (
           <Grid container spacing={2}>
@@ -957,7 +1008,7 @@ const App = () => {
               />
               <Autocomplete
                 size="small"
-                options={ownerList || []}
+                options={allUsersList || []}
                 getOptionLabel={(option) => option?.full_name || "Unknown User"}
                 value={selectedOwner || null}
                 isOptionEqualToValue={(option, value) =>

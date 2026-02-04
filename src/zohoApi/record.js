@@ -150,7 +150,41 @@ export async function getRecordsFromRelatedList({
   }
 }
 
+/**
+ * Change record owner (e.g. after create when module does not accept Owner on insert).
+ * POST /crm/v2/{module}/{recordId}/actions/change_owner
+ * @param {string} module - e.g. "History1"
+ * @param {string} recordId - record id
+ * @param {string} ownerId - new owner user id
+ * @returns {Promise<{ data?: object, error?: string }>}
+ */
+export async function changeOwner(module, recordId, ownerId) {
+  if (!module || !recordId || !ownerId) {
+    return { data: null, error: "Missing module, recordId, or ownerId" };
+  }
+  try {
+    const url = `${dataCenterMap.AU}/crm/v2/${module}/${recordId}/actions/change_owner`;
+    const req_data = {
+      url,
+      method: "POST",
+      param_type: 2,
+      parameters: { owner: { id: String(ownerId) } },
+    };
+    const resp = await ZOHO.CRM.CONNECTION.invoke(conn_name, req_data);
+    const code = resp?.data?.[0]?.code ?? resp?.details?.[0]?.code;
+    if (code === "SUCCESS") {
+      return { data: resp?.data ?? resp?.details, error: null };
+    }
+    const msg = resp?.data?.[0]?.message ?? resp?.details?.[0]?.message ?? "Change owner failed";
+    return { data: null, error: msg };
+  } catch (err) {
+    console.error("changeOwner error:", err);
+    return { data: null, error: err?.message ?? "Something went wrong" };
+  }
+}
+
 export const record = {
   getRecordsFromRelatedList,
   fetchStakeholderHistoryViaCoqlV8,
+  changeOwner,
 };
