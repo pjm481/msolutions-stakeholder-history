@@ -882,51 +882,6 @@ const App = () => {
                 </Box>
               </Paper>
             </Grid>
-            {/* JSON debug card under table */}
-            <Grid item xs={12}>
-              <Paper
-                sx={{
-                  mt: 2,
-                  p: 1,
-                  backgroundColor: "#f7f7f7",
-                  maxHeight: 200,
-                  overflow: "auto",
-                  fontSize: "9pt",
-                }}
-              >
-                <Box
-                  sx={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    mb: 0.5,
-                  }}
-                >
-                  <span>Filtered Rows JSON</span>
-                  <Button
-                    size="small"
-                    onClick={() =>
-                      navigator.clipboard.writeText(
-                        JSON.stringify(filteredData, null, 2)
-                      )
-                    }
-                    sx={{ fontSize: "8pt" }}
-                  >
-                    Copy JSON
-                  </Button>
-                </Box>
-                <pre
-                  style={{
-                    margin: 0,
-                    whiteSpace: "pre-wrap",
-                    wordBreak: "break-word",
-                    fontFamily: "monospace",
-                  }}
-                >
-                  {JSON.stringify(filteredData, null, 2)}
-                </pre>
-              </Paper>
-            </Grid>
           </Grid>
         ) : (
           <Grid container spacing={2}>
